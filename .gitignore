@@ -1,4 +1,5 @@
 # Runtime artifacts
+.codex-dsh-partner/
 .deepseek-forge/
 .codegraph/
 .reasonix/

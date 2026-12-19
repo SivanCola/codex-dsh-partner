@@ -1,0 +1,6 @@
+interface:
+  display_name: "Codex DSH Partner"
+  short_description: "Codex plans and verifies; local DSH implements and revises"
+  default_prompt: "Use $codex-dsh-partner:codex-dsh-partner to plan, dispatch implementation to local DSH, independently review and test changes, and resume the original session for corrections."
+policy:
+  allow_implicit_invocation: true

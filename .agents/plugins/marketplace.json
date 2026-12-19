@@ -1,14 +1,14 @@
 {
-  "name": "deepseek-forge",
+  "name": "codex-dsh-partner",
   "interface": {
-    "displayName": "DeepSeek Forge"
+    "displayName": "Codex DSH Partner"
   },
   "plugins": [
     {
-      "name": "deepseek-forge",
+      "name": "codex-dsh-partner",
       "source": {
         "source": "local",
-        "path": "./plugins/deepseek-forge"
+        "path": "./plugins/codex-dsh-partner"
       },
       "policy": {
         "installation": "AVAILABLE",

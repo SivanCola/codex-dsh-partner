@@ -18,20 +18,22 @@ class TestMarketplaceLayout(unittest.TestCase):
         data = json.loads(marketplace_path.read_text(encoding="utf-8"))
 
         plugin = next(
-            item for item in data["plugins"] if item["name"] == "deepseek-forge"
+            item for item in data["plugins"] if item["name"] == "codex-dsh-partner"
         )
         source_path = plugin["source"]["path"]
-        self.assertEqual(source_path, "./plugins/deepseek-forge")
+        self.assertEqual(source_path, "./plugins/codex-dsh-partner")
 
         plugin_root = (REPO_ROOT / source_path).resolve()
         self.assertTrue((plugin_root / ".codex-plugin" / "plugin.json").is_file())
-        self.assertTrue((plugin_root / ".mcp.json").is_file())
+        self.assertFalse((plugin_root / ".mcp.json").exists())
         self.assertTrue(
-            (plugin_root / "skills" / "deepseek-forge" / "SKILL.md").is_file()
+            (plugin_root / "skills" / "codex-dsh-partner" / "SKILL.md").is_file()
         )
-        self.assertTrue(
-            (plugin_root / "mcp" / "deepseek-mcp" / "server.py").is_file()
-        )
+        self.assertTrue((plugin_root / "skills" / "codex-dsh-partner" / "scripts" / "dispatch.py").is_file())
+        manifest = json.loads((plugin_root / ".codex-plugin" / "plugin.json").read_text())
+        self.assertNotIn("mcpServers", manifest)
+        self.assertEqual(manifest["skills"], "./skills")
+        self.assertEqual(manifest["version"], "0.3.0")
 
     def test_repository_root_is_marketplace_not_plugin_root(self) -> None:
         self.assertFalse((REPO_ROOT / ".codex-plugin").exists())

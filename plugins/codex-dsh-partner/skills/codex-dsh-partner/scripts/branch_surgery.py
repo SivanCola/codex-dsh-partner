@@ -15,14 +15,14 @@ risk assessment, and rollback plan.
 
 Usage:
     python3 scripts/branch_surgery.py \\
-        --output .deepseek-forge/branch_surgery.md
+        --output .codex-dsh-partner/branch_surgery.md
 
     python3 scripts/branch_surgery.py \\
         --pr-list '[{"number":1,"headRefName":"feat/a",...}, ...]'
 
     ``--output`` is optional.  The default is
     ``{artifact_dir}/branch_surgery.md``, where ``artifact_dir`` is
-    resolved via :func:`forge_config.get_artifact_dir`.
+    resolved via :func:`partner_config.get_artifact_dir`.
 
 Uses only stdlib — no external dependencies.
 """
@@ -39,7 +39,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from forge_config import get_artifact_dir
+from partner_config import get_artifact_dir
 
 
 # ---------------------------------------------------------------------------
@@ -1141,7 +1141,7 @@ def main(argv: list[str] | None = None) -> None:
         passed, warnings = _validate_plan_output(plans)
         if not passed:
             for w in warnings:
-                print(f"[deepseek-forge] WARNING: {w}", file=sys.stderr)
+                print(f"[codex-dsh-partner] WARNING: {w}", file=sys.stderr)
 
     # 5. Generate verification checklist ----------------------------------
     checklist = generate_verification_checklist(plans) if plans else []

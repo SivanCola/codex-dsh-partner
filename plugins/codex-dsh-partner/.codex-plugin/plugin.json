@@ -1,0 +1,15 @@
+{
+  "name": "codex-dsh-partner",
+  "version": "0.3.0",
+  "description": "Codex plans and independently verifies; local DeepSeek Harness implements and revises in the workspace.",
+  "author": {"name": "codex-dsh-partner"},
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Codex DSH Partner",
+    "shortDescription": "Codex planning and acceptance with supervised local DSH implementation.",
+    "longDescription": "A portable skill-only plugin. Dispatch bounded implementation tasks to local dsh headless, review actual changes independently, and resume the original session for corrections. Includes a standalone dry-run branch topology planner.",
+    "developerName": "codex-dsh-partner",
+    "category": "Developer Tools",
+    "defaultPrompt": "Use $codex-dsh-partner:codex-dsh-partner: plan the work, protect existing changes, dispatch implementation to local DSH, independently inspect and test the result, and resume the same session for corrections."
+  }
+}

@@ -15,9 +15,9 @@ sys.path.insert(
     str(
         Path(__file__).resolve().parent.parent
         / "plugins"
-        / "deepseek-forge"
+        / "codex-dsh-partner"
         / "skills"
-        / "deepseek-forge"
+        / "codex-dsh-partner"
         / "scripts"
     ),
 )
@@ -708,6 +708,12 @@ class TestGitHelpers(unittest.TestCase):
 
 class TestCLI(unittest.TestCase):
     """Tests for the argument parser and CLI entry point."""
+
+    def setUp(self):
+        # CLI tests must remain offline even when gh is installed/authenticated.
+        self.gh = patch("branch_surgery._try_gh", return_value="")
+        self.gh.start()
+        self.addCleanup(self.gh.stop)
 
     def test_parser_output_is_optional(self):
         parser = bs.create_parser()

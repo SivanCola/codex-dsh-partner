@@ -1,164 +1,69 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-MARKETPLACE_NAME="${MARKETPLACE_NAME:-deepseek-forge}"
-PLUGIN_SELECTOR="${PLUGIN_SELECTOR:-deepseek-forge@deepseek-forge}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PLUGIN_DIR="${REPO_ROOT}/plugins/deepseek-forge"
-PLUGIN_JSON="${PLUGIN_DIR}/.codex-plugin/plugin.json"
+MARKETPLACE_NAME="${MARKETPLACE_NAME:-codex-dsh-partner}"
+PLUGIN_SELECTOR="${PLUGIN_SELECTOR:-codex-dsh-partner@codex-dsh-partner}"
 CODEX_HOME_DIR="${CODEX_HOME:-${HOME}/.codex}"
 DRY_RUN=0
 CLEAN_PACKAGE=1
-
-usage() {
-  cat <<'EOF'
-Usage: scripts/reinstall-local-plugin.sh [--dry-run] [--no-clean]
-
-Reinstall the local deepseek-forge Codex plugin into CODEX_HOME.
-
-Options:
-  -n, --dry-run   Print planned actions without changing files or Codex config.
-      --no-clean  Do not remove __pycache__ / .pyc files before installation.
-  -h, --help      Show this help.
-EOF
-}
-
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    -n|--dry-run)
-      DRY_RUN=1
-      ;;
-    --no-clean)
-      CLEAN_PACKAGE=0
-      ;;
+    -n|--dry-run) DRY_RUN=1 ;;
+    --no-clean) CLEAN_PACKAGE=0 ;;
     -h|--help)
-      usage
-      exit 0
-      ;;
-    *)
-      echo "Error: unknown argument: $1" >&2
-      usage >&2
-      exit 2
-      ;;
+      printf '%s\n' 'Usage: scripts/reinstall-local-plugin.sh [--dry-run] [--no-clean]' \
+        'Uses CODEX_HOME; dry-run prints actions without invoking Codex or changing files.'
+      exit 0 ;;
+    *) printf '%s\n' 'Error: unknown argument' >&2; exit 2 ;;
   esac
   shift
 done
-
-if [[ "${PLUGIN_SELECTOR}" == *@* ]]; then
-  PLUGIN_NAME="${PLUGIN_SELECTOR#*@}"
-else
-  PLUGIN_NAME="${PLUGIN_SELECTOR}"
-fi
-
-PLUGIN_VERSION="$(python3 - "${PLUGIN_JSON}" <<'PY'
+PLUGIN_VERSION="$(python3 -B - "${REPO_ROOT}/plugins/codex-dsh-partner/.codex-plugin/plugin.json" <<'PY'
 import json
 import sys
-
-with open(sys.argv[1], encoding="utf-8") as f:
-    print(json.load(f)["version"])
+with open(sys.argv[1], encoding='utf-8') as stream:
+    print(json.load(stream)['version'])
 PY
 )"
-
-run() {
-  if [[ "${DRY_RUN}" -eq 1 ]]; then
-    printf '+'
-    printf ' %q' "$@"
-    printf '\n'
-  else
-    "$@"
-  fi
-}
-
-warn_if_dirty() {
-  if git -C "${REPO_ROOT}" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    local status
-    status="$(git -C "${REPO_ROOT}" status --short --untracked-files=all)"
-    if [[ -n "${status}" ]]; then
-      echo "[deepseek-forge] WARNING: worktree has uncommitted changes." >&2
-      echo "${status}" >&2
-    fi
-  fi
-}
-
-clean_package_artifacts() {
-  if [[ "${CLEAN_PACKAGE}" -eq 0 ]]; then
-    echo "[deepseek-forge] Skipping package artifact cleanup (--no-clean)."
-    return
-  fi
-
-  local artifacts
-  artifacts="$(find "${PLUGIN_DIR}" \( -type d -name '__pycache__' -o -type f -name '*.pyc' \) -print)"
-  if [[ -z "${artifacts}" ]]; then
-    echo "[deepseek-forge] Package artifact cleanup: no __pycache__ or .pyc files found."
-    return
-  fi
-
-  echo "[deepseek-forge] Package artifact cleanup will remove:"
-  echo "${artifacts}" | sed 's/^/  /'
-
-  if [[ "${DRY_RUN}" -eq 1 ]]; then
-    return
-  fi
-
-  find "${PLUGIN_DIR}" -type d -name '__pycache__' -prune -exec rm -rf {} +
-  find "${PLUGIN_DIR}" -type f -name '*.pyc' -exec rm -f {} +
-}
-
-echo "[deepseek-forge] Marketplace root: ${REPO_ROOT}"
-echo "[deepseek-forge] Plugin selector: ${PLUGIN_SELECTOR}"
-echo "[deepseek-forge] Plugin version: ${PLUGIN_VERSION}"
-echo "[deepseek-forge] CODEX_HOME: ${CODEX_HOME_DIR}"
-
-warn_if_dirty
-clean_package_artifacts
-
+printf '[codex-dsh-partner] Source: %s\n[codex-dsh-partner] CODEX_HOME: %s\n' "${REPO_ROOT}" "${CODEX_HOME_DIR}"
 if [[ "${DRY_RUN}" -eq 1 ]]; then
-  echo "[deepseek-forge] Dry run complete. No files or Codex config were changed."
-  echo "[deepseek-forge] Would run package checks and reinstall the plugin."
+  printf 'Would validate the skill-only package, refresh the local marketplace and reinstall codex-dsh-partner %s.\n' "${PLUGIN_VERSION}"
+  printf 'Cleanup bytecode: %s\nMarketplace: %s\nPlugin: %s\n' "${CLEAN_PACKAGE}" "${MARKETPLACE_NAME}" "${PLUGIN_SELECTOR}"
+  printf '%s\n' 'Dry run complete. No files or Codex config were changed.'
   exit 0
 fi
-
-"${REPO_ROOT}/scripts/check-plugin-package.sh"
-
-# Re-point the local marketplace to this checkout. This keeps development
-# worktrees from accidentally reinstalling an older checkout registered earlier.
-run codex plugin marketplace remove "${MARKETPLACE_NAME}" >/dev/null 2>&1 || true
-run codex plugin marketplace add "${REPO_ROOT}"
-
-# Reinstall so Codex copies the current plugin package into its versioned cache.
-run codex plugin remove "${PLUGIN_SELECTOR}" >/dev/null 2>&1 || true
-run codex plugin add "${PLUGIN_SELECTOR}"
-
-run codex plugin list | grep -F "${PLUGIN_SELECTOR}" || true
-
-CACHE_PLUGIN_JSON="${CODEX_HOME_DIR}/plugins/cache/${MARKETPLACE_NAME}/${PLUGIN_NAME}/${PLUGIN_VERSION}/.codex-plugin/plugin.json"
-if [[ ! -f "${CACHE_PLUGIN_JSON}" ]]; then
-  echo "[deepseek-forge] ERROR: expected cache manifest not found: ${CACHE_PLUGIN_JSON}" >&2
-  exit 1
+if [[ "${CLEAN_PACKAGE}" -eq 1 ]]; then
+  "${REPO_ROOT}/scripts/check-plugin-package.sh" --clean
+else
+  "${REPO_ROOT}/scripts/check-plugin-package.sh"
 fi
-
-CACHE_VERSION="$(python3 - "${CACHE_PLUGIN_JSON}" <<'PY'
+export CODEX_HOME="${CODEX_HOME_DIR}"
+mkdir -p -- "${CODEX_HOME_DIR}"
+# Only this exact first-install diagnostic may be ignored; all other errors stop.
+if REMOVE_OUTPUT="$(codex plugin marketplace remove "${MARKETPLACE_NAME}" 2>&1)"; then
+  printf '%s\n' "${REMOVE_OUTPUT}"
+else
+  REMOVE_STATUS=$?
+  if [[ "${REMOVE_STATUS}" -ne 1 || "${REMOVE_OUTPUT}" != "Error: marketplace \`${MARKETPLACE_NAME}\` is not configured or installed" ]]; then
+    printf '%s\n' "${REMOVE_OUTPUT}" >&2
+    exit "${REMOVE_STATUS}"
+  fi
+fi
+codex plugin marketplace add "${REPO_ROOT}"
+codex plugin remove "${PLUGIN_SELECTOR}"
+codex plugin add "${PLUGIN_SELECTOR}"
+python3 -B - "${CODEX_HOME_DIR}" "${MARKETPLACE_NAME}" "${PLUGIN_SELECTOR%%@*}" "${REPO_ROOT}" <<'PY'
 import json
+from pathlib import Path
 import sys
-
-with open(sys.argv[1], encoding="utf-8") as f:
-    print(json.load(f)["version"])
+home, marketplace, plugin, source = sys.argv[1:]
+source = Path(source) / 'plugins/codex-dsh-partner'
+version = json.loads((source / '.codex-plugin/plugin.json').read_text())['version']
+cache = Path(home) / 'plugins/cache' / marketplace / plugin / version
+expected = {p.relative_to(source): p.read_bytes() for p in source.rglob('*') if p.is_file()}
+actual = {p.relative_to(cache): p.read_bytes() for p in cache.rglob('*') if p.is_file()}
+if actual != expected or any(p.is_symlink() for p in cache.rglob('*')):
+    sys.exit('ERROR: installed cache differs from the portable source package')
+print('[codex-dsh-partner] Verified clean skill-only cache version ' + version)
 PY
-)"
-
-if [[ "${CACHE_VERSION}" != "${PLUGIN_VERSION}" ]]; then
-  echo "[deepseek-forge] ERROR: cache version ${CACHE_VERSION} != plugin version ${PLUGIN_VERSION}" >&2
-  exit 1
-fi
-
-CACHE_PLUGIN_DIR="$(dirname "$(dirname "${CACHE_PLUGIN_JSON}")")"
-CACHE_ARTIFACTS="$(find "${CACHE_PLUGIN_DIR}" \( -type d -name '__pycache__' -o -type f -name '*.pyc' \) -print)"
-if [[ -n "${CACHE_ARTIFACTS}" ]]; then
-  echo "[deepseek-forge] ERROR: cache contains Python bytecode artifacts:" >&2
-  echo "${CACHE_ARTIFACTS}" >&2
-  exit 1
-fi
-
-echo "[deepseek-forge] Verified cache version: ${CACHE_VERSION}"
-
-echo "[deepseek-forge] Reinstall complete. Start a new Codex session to load updated skills and MCP definitions."
+printf '%s\n' '[codex-dsh-partner] Reinstall complete. Start a new Codex session to load the updated skill.'
