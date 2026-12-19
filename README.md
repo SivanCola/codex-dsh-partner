@@ -1,57 +1,49 @@
-# Codex DSH Partner
+# DSH Partner
 
-![version](https://img.shields.io/badge/version-v0.3.0-blue)
+<img src="plugins/codex-dsh-partner/assets/logo.png" width="72" alt="DSH Partner">
+
+![version](https://img.shields.io/badge/version-v0.3.1-blue)
 
 [简体中文](README.zh-CN.md)
 
-After installation, let DeepSeek Harness write code and run tests in Codex, with Codex handling planning and verification. No extra plugin setup is needed.
+Ask local DeepSeek Harness (DSH) to modify files in your writable project for scoped coding tasks and tests. Codex plans, independently reviews and verifies the changes, and sends corrections to the original DSH session. Developed independently by **SivanCola**; unofficial, with no endorsement by OpenAI or DeepSeek.
 
-## Install
+## Install from GitHub
 
-You need macOS/Linux, Git, Python 3.9+, a Codex CLI supporting plugins, and [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) configured and working locally with `dsh` on PATH.
-
-Run these two lines to install from GitHub.
+Requires macOS/Linux, Git, Python 3.9+, a Codex CLI with plugin support, a writable target project, and [DSH](https://github.com/deepseek-ai/deepseek-harness) already installed and configured locally with `dsh` on PATH.
 
 ```sh
 codex plugin marketplace add SivanCola/codex-dsh-partner --ref main
 codex plugin add codex-dsh-partner@codex-dsh-partner
 ```
 
-To pin v0.3.0, replace `--ref main` with `--ref v0.3.0` in the first line. Choose either main or the fixed version.
-
-Start a **new Codex session** in your project and mention Codex DSH Partner in your request.
+The GitHub marketplace, installation ID, Skill name and directory remain `codex-dsh-partner` for compatibility. To pin v0.3.1, replace `--ref main` with `--ref v0.3.1`. Start a **new Codex session** in your project:
 
 ```text
-Use Codex DSH Partner to fix the crash when src/parse.py receives None and add a regression test.
+Use DSH Partner to fix the crash when src/parse.py receives None and add a regression test.
 ```
 
-The plugin includes its Skill and uses DSH's own authentication. You do not need to copy a Skill, edit AGENTS.md, configure a separate plugin API key or run scripts.
-
-## What happens
-
-Codex plans the task, DSH writes code and runs tests, and Codex independently reviews the changes and verifies the result. If checks fail, Codex sends corrections back to the original DSH session.
-
-Task text, source code and other files DSH can read may be processed by its configured model provider. Share only the context needed for the task, without secrets, whole conversations or unrelated private data.
-
-Optionally, use `codex plugin list` to check the version and enabled status. A pinned installation should show 0.3.0.
-
-Automatic Skill selection is not guaranteed. If it is not selected, you can ask explicitly.
+If needed, select the Skill explicitly:
 
 ```text
-$codex-dsh-partner:codex-dsh-partner Fix the crash when src/parse.py receives None and add a regression test.
+$codex-dsh-partner:codex-dsh-partner Fix the None crash in src/parse.py and test the result.
 ```
 
-## Optional ZIP installation
+No rule edits, global configuration changes, separate plugin API key or manual script execution are needed. DSH uses its existing provider configuration. Before dispatch, Codex explains the intended project writes and that task text, code and accessible files may be processed by that provider. User restrictions on writing, delegation or external processing take priority. The Skill does not automatically take over every development request.
 
-Download [codex-dsh-partner-0.3.0.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.0/codex-dsh-partner-0.3.0.zip) and extract it to a stable location. In the extracted root containing `.agents/plugins/marketplace.json`, run these two lines.
+## Download and local installation
+
+Download [codex-dsh-partner-0.3.1.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.1/codex-dsh-partner-0.3.1.zip) and extract it to a stable location. From the extracted root containing `.agents/plugins/marketplace.json`, run:
 
 ```sh
 codex plugin marketplace add "$PWD"
 codex plugin add codex-dsh-partner@codex-dsh-partner
 ```
 
-Keep that directory in place and start a new Codex session.
+Keep that directory. Check the enabled version with `codex plugin list` (0.3.1 for this release), then start a new session.
 
-If you used deepseek-forge, install this plugin and update any existing rules to `$codex-dsh-partner:codex-dsh-partner`. Keep only one default dispatch rule. The old plugin is not removed automatically.
+The separate `dsh-partner-0.3.1-submission.zip` is for directory review only; see [submission instructions](docs/submission.md).
 
-[Advanced guide](docs/advanced.md)
+[Privacy](docs/privacy.md) · [Support](docs/support.md) · [Terms](docs/terms.md) · [MIT license](LICENSE) · [Advanced guide](docs/advanced.md)
+
+Support: [GitHub Issues](https://github.com/SivanCola/codex-dsh-partner/issues/new). Post only redacted examples; never put secrets or private code in public issues. Codex, DSH and upstream providers apply their own policies. See the privacy notice for local files, sessions and deletion controls.

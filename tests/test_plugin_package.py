@@ -48,9 +48,9 @@ class PluginPackageTests(unittest.TestCase):
     def copy_repo(self, base):
         target = base / 'checkout'
         target.mkdir()
-        for name in ('plugins', 'scripts', '.agents'):
+        for name in ('plugins', 'scripts', '.agents', 'docs'):
             shutil.copytree(ROOT / name, target / name, ignore=IGNORE_BYTECODE)
-        for name in ('README.md', 'README.zh-CN.md'):
+        for name in ('README.md', 'README.zh-CN.md', 'LICENSE'):
             shutil.copy2(ROOT / name, target / name)
         return target
 
@@ -73,6 +73,119 @@ class PluginPackageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = self.check(self.copy_repo(Path(tmp)))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_directory_manifest_negative_regressions(self):
+        mutations = (
+            lambda m: m.update(requires_local_executor=False),
+            lambda m: m.update(version='banana'),
+            lambda m: m.update(hooks={}),
+            lambda m: m.update(mcpServers={}),
+            lambda m: m.update(apps=[]),
+            lambda m: m['interface'].update(shortDescription='x' * 31),
+            lambda m: m['interface'].update(defaultPrompt='x' * 129),
+            lambda m: m['interface'].update(defaultPrompt='Use $dsh-partner'),
+            lambda m: m['interface'].update(defaultPrompt='Use @DSH'),
+            lambda m: m['interface'].update(capabilities=['network']),
+            lambda m: m['interface'].update(websiteURL='http://github.com/SivanCola/codex-dsh-partner'),
+            lambda m: m['interface'].update(logo='../logo.png'),
+            lambda m: m['interface'].update(longDescription=''),
+            lambda m: m['extensions']['com.openai']['publication']['translations']['zh-CN'].update(subtitle='中' * 31),
+            lambda m: m['extensions']['com.openai']['publication']['translations']['zh-CN'].update(displayName='DSH'),
+            lambda m: m['extensions']['com.openai']['publication'].update(release_notes='中文'),
+            lambda m: m.update(extensions={'com.openai.publication': m['extensions']['com.openai']['publication']}),
+            lambda m: m['interface'].update(shortDescription='x' + ' ' * 30),
+            lambda m: m['interface'].update(defaultPrompt='x' + ' ' * 128),
+            lambda m: m['extensions']['com.openai']['publication']['translations']['zh-CN'].update(subtitle='中' + ' ' * 30),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.copy_repo(Path(tmp))
+            path = root / 'plugins/codex-dsh-partner/.codex-plugin/plugin.json'
+            original = path.read_text()
+            for number, mutation in enumerate(mutations):
+                with self.subTest(mutation=number):
+                    data = json.loads(original)
+                    mutation(data)
+                    path.write_text(json.dumps(data))
+                    self.assertNotEqual(self.check(root).returncode, 0)
+            path.write_text(original)
+            self.assertEqual(self.check(root).returncode, 0)
+
+    def test_description_types_lengths_and_flexible_wording(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.copy_repo(Path(tmp))
+            path = root / 'plugins/codex-dsh-partner/.codex-plugin/plugin.json'
+            original = path.read_text()
+            for field in ('description', 'longDescription', 'Chinese description'):
+                for value in (None, [], 123, '', ' ', 'x' * 4001, 'x' + ' ' * 4000, 'x' * 4000, 'Reworded disclosure.'):
+                    with self.subTest(field=field, value_type=type(value).__name__, length=len(value) if isinstance(value, str) else None):
+                        data = json.loads(original)
+                        container = data if field == 'description' else data['interface']
+                        key = field
+                        if field == 'Chinese description':
+                            container = data['extensions']['com.openai']['publication']['translations']['zh-CN']
+                            key = 'description'
+                        container[key] = value
+                        path.write_text(json.dumps(data))
+                        result = self.check(root)
+                        valid = isinstance(value, str) and bool(value.strip()) and len(value) <= 4000
+                        self.assertEqual(result.returncode == 0, valid, result.stdout + result.stderr)
+
+    def test_icon_rejects_header_only_corruption_and_bad_dimensions(self):
+        import struct
+        import zlib
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.copy_repo(Path(tmp))
+            path = root / 'plugins/codex-dsh-partner/assets/logo.png'
+            original = path.read_bytes()
+            for payload in (b'PNG', original[:33], original[:-1], b'x' * (5 * 1024 * 1024 + 1)):
+                path.write_bytes(payload)
+                self.assertNotEqual(self.check(root).returncode, 0)
+            corrupt = bytearray(original)
+            corrupt[29] ^= 1
+            path.write_bytes(corrupt)
+            self.assertNotEqual(self.check(root).returncode, 0)
+            # Real IHDR/IEND with valid CRCs but incomplete compressed image data.
+            def chunk(kind, payload):
+                return (struct.pack('>I', len(payload)) + kind + payload
+                        + struct.pack('>I', zlib.crc32(kind + payload) & 0xffffffff))
+            path.write_bytes(original[:33] + chunk(b'IDAT', zlib.compress(b'incomplete'))
+                             + chunk(b'IEND', b''))
+            self.assertNotEqual(self.check(root).returncode, 0)
+            for width, height in ((47, 47), (4097, 4097), (64, 48)):
+                changed = bytearray(original)
+                changed[16:24] = struct.pack('>II', width, height)
+                changed[29:33] = struct.pack('>I', zlib.crc32(changed[12:29]) & 0xffffffff)
+                path.write_bytes(changed)
+                self.assertNotEqual(self.check(root).returncode, 0)
+
+    def test_builder_rejects_source_links_and_unexpected_files_without_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.copy_repo(Path(tmp).resolve())
+            plugin = root / 'plugins/codex-dsh-partner'
+            protected = root / 'protected.txt'
+            protected.write_text('keep')
+            output = root / 'submission.zip'
+            for relative, is_link in (('.env', False), ('extra.txt', False), ('linked', True)):
+                path = plugin / relative
+                if is_link:
+                    path.symlink_to(protected)
+                else:
+                    path.write_text('fixture')
+                result = subprocess.run([sys.executable, '-B', str(root / 'scripts/build_submission.py'),
+                                         '--output', str(output)], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(output.exists())
+                self.assertEqual(protected.read_text(), 'keep')
+                # The exact synthetic test entry is the only removal target.
+                self.assertEqual(path.parent.resolve(), plugin.resolve())
+                path.unlink()
+
+    def test_readme_required_policy_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.copy_repo(Path(tmp))
+            readme = root / 'README.md'
+            readme.write_text(readme.read_text().replace('docs/privacy.md', 'missing.md'))
+            self.assertNotEqual(self.check(root).returncode, 0)
 
     def test_copy_ignores_host_bytecode_without_removing_it(self):
         # Synthetic host, so no user file is ever deleted or changed by the test.

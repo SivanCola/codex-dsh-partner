@@ -1,15 +1,39 @@
 {
   "name": "codex-dsh-partner",
-  "version": "0.3.0",
-  "description": "Codex plans and independently verifies; local DeepSeek Harness implements and revises in the workspace.",
-  "author": {"name": "codex-dsh-partner"},
+  "version": "0.3.1",
+  "description": "Modify files in a writable project with local DSH, while Codex plans, independently reviews and tests, and requests corrections in the original session. Requires macOS/Linux, Python 3.9+ and DSH installed and configured on your computer. Code and accessible files may be sent to the configured model provider. Independent software by SivanCola, unofficial and not endorsed by OpenAI or DeepSeek.",
+  "author": {"name": "SivanCola", "url": "https://github.com/SivanCola/codex-dsh-partner"},
+  "license": "MIT",
+  "homepage": "https://github.com/SivanCola/codex-dsh-partner",
+  "repository": "https://github.com/SivanCola/codex-dsh-partner",
+  "requires_local_executor": true,
   "skills": "./skills",
   "interface": {
-    "displayName": "Codex DSH Partner",
-    "shortDescription": "Codex planning and acceptance with supervised local DSH implementation.",
-    "longDescription": "A portable skill-only plugin. Dispatch bounded implementation tasks to local dsh headless, review actual changes independently, and resume the original session for corrections. Includes a standalone dry-run branch topology planner.",
-    "developerName": "codex-dsh-partner",
+    "displayName": "DSH Partner",
+    "shortDescription": "Local coding with review",
+    "longDescription": "Delegate scoped coding, fixes and tests to local DeepSeek Harness (DSH), which modifies files in your writable project. Codex plans, independently reviews and verifies changes, and requests corrections in the original session. Requires macOS/Linux, Python 3.9+ and DSH installed and configured on your computer with dsh on PATH. Task text, code and files DSH can access may be sent to its configured model provider for processing. Independent software by SivanCola; unofficial, with no endorsement by OpenAI or DeepSeek. No global configuration changes.",
+    "developerName": "SivanCola",
     "category": "Developer Tools",
-    "defaultPrompt": "Use $codex-dsh-partner:codex-dsh-partner: plan the work, protect existing changes, dispatch implementation to local DSH, independently inspect and test the result, and resume the same session for corrections."
+    "capabilities": [],
+    "defaultPrompt": "Use DSH Partner to implement this task and independently review and test the changes.",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/composer.png",
+    "websiteURL": "https://github.com/SivanCola/codex-dsh-partner",
+    "supportURL": "https://github.com/SivanCola/codex-dsh-partner/blob/main/docs/support.md",
+    "privacyPolicyURL": "https://github.com/SivanCola/codex-dsh-partner/blob/main/docs/privacy.md",
+    "termsOfServiceURL": "https://github.com/SivanCola/codex-dsh-partner/blob/main/docs/terms.md"
+  },
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "translations": {
+          "zh-CN": {
+            "subtitle": "本机编程，独立验收",
+            "description": "将限定范围的编程、修复和测试交给本机 DeepSeek Harness（DSH），会在可写项目中修改文件，由 Codex 规划、独立审查验收，并在原会话返工。需要 macOS/Linux、Python 3.9+，用户须在本机安装并配置 DSH，使 dsh 在 PATH 中。任务、代码及 DSH 可访问文件可能交给配置的模型提供方处理。SivanCola 独立开发，非官方，未经 OpenAI 或 DeepSeek 背书；不修改全局配置。"
+          }
+        },
+        "release_notes": "Version 0.3.1 adds DSH Partner directory metadata, bilingual policies and reproducible offline submission packaging while preserving GitHub installation compatibility."
+      }
+    }
   }
 }

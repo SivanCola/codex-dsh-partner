@@ -1,57 +1,49 @@
-# Codex DSH Partner
+# DSH Partner
 
-![version](https://img.shields.io/badge/version-v0.3.0-blue)
+<img src="plugins/codex-dsh-partner/assets/logo.png" width="72" alt="DSH Partner">
+
+![version](https://img.shields.io/badge/version-v0.3.1-blue)
 
 [English](README.md)
 
-安装后，直接在 Codex 里让 DeepSeek Harness 写代码、跑测试，由 Codex 规划和验收，无需额外设置插件。
+让本机 DeepSeek Harness（DSH）在可写项目中修改文件，执行限定范围的编程任务并跑测试，由 Codex 规划、独立审查验收，发现问题时在原 DSH 会话返工。**SivanCola 独立开发，非官方，未经 OpenAI 或 DeepSeek 背书。**
 
-## 安装
+## 从 GitHub 安装
 
-需要 macOS/Linux、Git、Python 3.9+、支持插件的 Codex CLI，以及本机已配置可用、PATH 中可找到 `dsh` 的 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness)。
-
-复制执行以下两行，从 GitHub 安装。
+需要 macOS/Linux、Git、Python 3.9+、支持插件的 Codex CLI、可写目标项目，以及本机已安装配置好、PATH 中可找到 `dsh` 的 [DSH](https://github.com/deepseek-ai/deepseek-harness)。
 
 ```sh
 codex plugin marketplace add SivanCola/codex-dsh-partner --ref main
 codex plugin add codex-dsh-partner@codex-dsh-partner
 ```
 
-如需固定 v0.3.0，将第一行的 `--ref main` 换为 `--ref v0.3.0`。main 与固定版本二选一。
-
-在项目里开启**新的 Codex 会话**，直接用自然语言点名插件并描述需求。
+GitHub marketplace、安装 ID、技能名和目录保留 `codex-dsh-partner` 以兼容已有安装。如需固定 v0.3.1，将 `--ref main` 换为 `--ref v0.3.1`。在项目里开启**新的 Codex 会话**：
 
 ```text
-请用 Codex DSH Partner 修复 src/parse.py 收到 None 时的异常，并补充回归测试。
+请用 DSH Partner 修复 src/parse.py 收到 None 时的异常，并补充回归测试。
 ```
 
-插件已包含 Skill，并沿用 DSH 本身的认证。无需复制 Skill、修改 AGENTS.md、单独配置插件 API Key 或运行脚本。
-
-## 使用时会发生什么
-
-Codex 规划任务，DSH 写代码、跑测试，再由 Codex 独立审查改动并验证结果。检查失败时，Codex 会把修复要求发回原 DSH 会话继续返工。
-
-任务文本、源码及 DSH 可读取的其他文件，可能交给其配置的模型提供方处理。只提供任务所需上下文，不发送密钥、完整会话或无关私有数据。
-
-可选用 `codex plugin list` 查看版本和启用状态。固定版本安装应显示 0.3.0。
-
-不保证每次都会自动选中 Skill。未选中时，可以显式调用。
+需要时可显式选择技能：
 
 ```text
-$codex-dsh-partner:codex-dsh-partner 修复 src/parse.py 收到 None 时的异常，并补充回归测试。
+$codex-dsh-partner:codex-dsh-partner 修复 src/parse.py 的 None 异常并验证结果。
 ```
 
-## 可选 ZIP 安装
+普通用户无需修改规则、全局配置、单独设置插件 API Key 或手动运行脚本；沿用 DSH 已有提供方配置。派发前，Codex 会说明准备写入的项目范围，并告知任务、代码和可访问文件可能由该提供方处理。用户禁止写入、派发或外发时优先遵守。技能不会默认接管全部开发请求。
 
-下载 [codex-dsh-partner-0.3.0.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.0/codex-dsh-partner-0.3.0.zip)，解压到稳定位置。在解压后含 `.agents/plugins/marketplace.json` 的根目录，执行以下两行。
+## 下载与本地安装
+
+下载 [codex-dsh-partner-0.3.1.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.1/codex-dsh-partner-0.3.1.zip)，解压到稳定位置，在含 `.agents/plugins/marketplace.json` 的解压根目录执行：
 
 ```sh
 codex plugin marketplace add "$PWD"
 codex plugin add codex-dsh-partner@codex-dsh-partner
 ```
 
-保留该目录，之后开启新的 Codex 会话。
+保留该目录，用 `codex plugin list` 确认启用状态和版本（本版为 0.3.1），再开启新会话。
 
-如果用过 deepseek-forge，安装本插件后，将已有规则中的调用更新为 `$codex-dsh-partner:codex-dsh-partner`，并只保留一套默认调度规则。旧插件不会自动移除。
+单独的 `dsh-partner-0.3.1-submission.zip` 仅供目录审核，见[提交说明](docs/submission.md)。
 
-[高级指南](docs/advanced.zh-CN.md)
+[隐私](docs/privacy.md) · [支持](docs/support.md) · [条款](docs/terms.md) · [MIT 许可](LICENSE) · [高级指南](docs/advanced.zh-CN.md)
+
+支持入口：[GitHub Issues](https://github.com/SivanCola/codex-dsh-partner/issues/new)。只提交脱敏示例，敏感信息和私有代码不要贴在公开工单。Codex、DSH 和上游提供方分别适用各自政策；本地文件、会话与删除控制见隐私说明。

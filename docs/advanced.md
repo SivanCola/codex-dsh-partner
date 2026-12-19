@@ -1,12 +1,12 @@
-# Codex DSH Partner advanced guide
+# DSH Partner advanced guide
 
-![version](https://img.shields.io/badge/version-v0.3.0-blue)
+![version](https://img.shields.io/badge/version-v0.3.1-blue)
 
 [User guide](../README.md) · [简体中文](advanced.zh-CN.md) · Python 3.9+ standard library · macOS/Linux
 
 This page is optional. For everyday use, follow the user guide. Run repository helper and test commands from the repository root, not the docs directory.
 
-Let Codex plan and verify your changes while local DeepSeek Harness (DSH) writes code and runs tests. If checks fail, Codex sends corrections back to the original DSH session. Install the plugin to get the bundled Skill, with no separate Skill copy or plugin API key needed. The marketplace, plugin and Skill all use the name `codex-dsh-partner`.
+Let Codex plan and verify your changes while local DeepSeek Harness (DSH) writes code and runs tests in a writable target project. If checks fail, Codex sends corrections back to the original DSH session. Install the plugin to get the bundled Skill, with no separate Skill copy or plugin API key needed. The GitHub marketplace, plugin and Skill retain `codex-dsh-partner`. Display name: DSH Partner, independently developed by SivanCola, unofficial and not endorsed by OpenAI or DeepSeek. The plugin does not modify global configuration. [Privacy](privacy.md) · [Support](support.md) · [Terms](terms.md) · [Submission preparation](submission.md).
 
 ## Environment checks and detailed usage
 
@@ -27,12 +27,12 @@ Let Codex plan and verify your changes while local DeepSeek Harness (DSH) writes
    codex plugin add codex-dsh-partner@codex-dsh-partner
    ```
 
-   Choose either `main` or a fixed version: to pin v0.3.0, replace `--ref main` with `--ref v0.3.0` in the first line. Run only the chosen variant.
+   Choose either `main` or a fixed version: to pin v0.3.1, replace `--ref main` with `--ref v0.3.1` in the first line. Run only the chosen variant.
 
-3. Run `codex plugin list` and confirm `codex-dsh-partner` is enabled and shows the expected version (0.3.0 for the pinned release). Start a **new Codex session** in your target project, then send a request:
+3. Run `codex plugin list` and confirm `codex-dsh-partner` is enabled and shows the expected version (0.3.1 for the pinned release). Start a **new Codex session** in your target project, then send a request:
 
    ```text
-   Fix the crash when src/parse.py receives None and add a regression test.
+   Use DSH Partner to fix the crash when src/parse.py receives None and add a regression test.
    ```
 
    Or explicitly select the bundled Skill:
@@ -41,21 +41,17 @@ Let Codex plan and verify your changes while local DeepSeek Harness (DSH) writes
    $codex-dsh-partner:codex-dsh-partner Fix the crash when src/parse.py receives None. Return [] for None and preserve other behavior. Change only src/parse.py and its tests, preserve existing edits, and run python3 -m unittest tests.test_parse. Report changes, check results and anything unverified.
    ```
 
-Implicit skill selection is enabled, but default dispatch is **not enforced** or guaranteed for every request. Use the full plugin-qualified name above when needed (the name loaded by Codex 0.179.0). You can also copy the AGENTS.md rule below for a project default.
+Implicit skill selection is enabled for requests clearly selecting DSH or its implementation/review workflow. Ordinary development requests are not all taken over by default. Use the full plugin-qualified name above when needed. Explicit selection retains full authorized implementation, verification and same-session correction capabilities.
 
 The task text, source code and other files DSH can read may be processed by its configured model provider. Send only the context needed for the task. Exclude secrets, whole conversations and unrelated private data. See the permission and recovery boundaries below.
 
-## Optional AGENTS.md default
+## Selection and pre-dispatch disclosure
 
-Copy this rule into AGENTS.md if desired. The plugin never writes project or user rules. Choose **one** default dispatch rule, either codex-dsh-partner or global dsh-dispatch, to avoid duplicate dispatch.
-
-```markdown
-For tasks that actually modify the project, use $codex-dsh-partner:codex-dsh-partner by default. Codex plans and independently reviews and tests the result. Local DSH implements changes and revises them in the original session. First check the baseline and existing edits, allowed paths and acceptance criteria. Do not auto-dispatch pure Q&A, planning/review/Git delivery alone, requests for personal implementation or tasks prohibiting external processing. If CODEX_DSH_WORKER is set, do not dispatch again. The worker must not perform Git delivery. On failure inspect partial changes before recovery. Do not blindly retry or auto-revert.
-```
+No rule edits are required. Before dispatch, explain the target project and allowed write paths, and that DSH's configured provider may process the task, code and accessible files. If the provider is unknown, say so without reading credentials. Respect prohibitions on writing, delegation and external processing. Pure Q&A, planning/review alone, Git delivery alone and direct-implementation requests do not automatically dispatch. The plugin never writes project or user rules; if you previously created a default dispatch rule, review it for conflicts and avoid duplicate dispatch.
 
 ## Optional local installation and upgrades
 
-For a ZIP installation, download [codex-dsh-partner-0.3.0.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.0/codex-dsh-partner-0.3.0.zip), extract it to a stable location, and open a terminal in the extracted **root containing `.agents/plugins/marketplace.json`**. Run:
+For a ZIP installation, download [codex-dsh-partner-0.3.1.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.1/codex-dsh-partner-0.3.1.zip), extract it to a stable location, and open a terminal in the extracted **root containing `.agents/plugins/marketplace.json`**. Run:
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -92,7 +88,7 @@ codex plugin marketplace remove deepseek-forge
 
 ## Default scope and responsibilities
 
-When selected, this skill defaults to handling actual project development: features, fixes, refactors, meaningful tests and project documentation edits. Pure questions, planning/review alone, Git delivery alone, requests for Codex to implement personally, or prohibitions on external model processing do not automatically dispatch.
+When actively selected, this skill handles authorized project development: features, fixes, refactors, meaningful tests and project documentation edits, including original-session revisions. It does not make itself the default for every development task. Pure questions, planning/review alone, Git delivery alone, requests for Codex to implement personally, or prohibitions on external model processing do not automatically dispatch.
 
 1. Codex checks project rules, allowed data, allowed paths and acceptance criteria. Record HEAD, staged/unstaged changes and untracked files before dispatch. Preserve existing edits, especially overlapping changes; isolate work when necessary and avoid concurrent writers.
 2. Give DSH the minimum sufficient task. DSH implements and runs requested checks, stopping on permission/scope problems. It must not dispatch agents, stage/commit/switch branches/push/publish/send messages/read secrets/change permissions or global settings.
@@ -154,8 +150,12 @@ All repository tests are offline and use fake DSH/Codex processes; no installed 
 python3 -B -m unittest discover -s tests
 scripts/check-plugin-package.sh --clean
 scripts/reinstall-local-plugin.sh --dry-run
+python3 -B scripts/build_submission.py --output /absolute/existing/directory/dsh-partner-0.3.1-submission.zip
+python3 -B scripts/build_submission.py --verify /absolute/existing/directory/dsh-partner-0.3.1-submission.zip
 ```
 
-For **manual real integration** after installation: run doctor, use a disposable project with no secrets, record its baseline, dispatch a small bounded edit, verify diff/tests independently, request a correction in the same session, and exercise `--read-only` and timeout recovery. Confirm the installed DSH's event protocol and tool status fields match. Real provider/auth/network/permission behavior and Codex UI loading are not proved by offline tests.
+The offline builder refuses existing outputs and symlink paths; use a real existing directory outside the plugin. It produces a deterministic plugin-only ZIP using `dsh-partner` for the submission ID, Skill directory/name and qualified invocation; GitHub URLs, compatibility environment variables and all runtime Python scripts remain unchanged. `--verify` compares bounded candidate bytes exactly with a standard ZIP independently generated from the current checkout, without parsing, extracting or executing the candidate. It requires the corresponding version's checkout and proves only exact agreement with that source, not provenance, script safety or official approval. Do not treat an external ZIP as a trusted source. This review artifact and the GitHub installation ZIP cannot be interchanged. See [submission instructions](submission.md) for downloads and review steps.
+
+For **manual real integration** after installation and separate authorization: run doctor, use a disposable project with no secrets, record its baseline, dispatch a small bounded edit, verify diff/tests independently, request a correction in the same session, and exercise `--read-only` and timeout recovery. Confirm the installed DSH's event protocol and tool status fields match. Real provider/auth/network/permission behavior and Codex UI loading are not proved by offline tests.
 
 The independent `skills/codex-dsh-partner/scripts/branch_surgery.py` reads Git/PR metadata and writes a Markdown dry-run plan. It never mutates Git or pushes; it may query gh/remote Git and is not inherently offline. Example (no PR fetch): `python3 /absolute/skill/path/scripts/branch_surgery.py --pr-list '[]' --output /tmp/branch-plan.md`. Review generated commands before any separately authorized execution. Default reports use isolated temporary paths under `codex-dsh-partner`; CODEX_DSH_PARTNER_ARTIFACT_DIR overrides the base, with DEEPSEEK_FORGE_ARTIFACT_DIR as a compatibility fallback only. When both are set, the new variable takes priority. CODEX_THREAD_ID groups reports. No other legacy pipeline configuration is retained.

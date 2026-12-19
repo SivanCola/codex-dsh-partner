@@ -1,7 +1,7 @@
 {
   "name": "codex-dsh-partner",
   "interface": {
-    "displayName": "Codex DSH Partner"
+    "displayName": "DSH Partner"
   },
   "plugins": [
     {

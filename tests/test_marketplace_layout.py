@@ -33,7 +33,7 @@ class TestMarketplaceLayout(unittest.TestCase):
         manifest = json.loads((plugin_root / ".codex-plugin" / "plugin.json").read_text())
         self.assertNotIn("mcpServers", manifest)
         self.assertEqual(manifest["skills"], "./skills")
-        self.assertEqual(manifest["version"], "0.3.0")
+        self.assertEqual(manifest["version"], "0.3.1")
 
     def test_repository_root_is_marketplace_not_plugin_root(self) -> None:
         self.assertFalse((REPO_ROOT / ".codex-plugin").exists())

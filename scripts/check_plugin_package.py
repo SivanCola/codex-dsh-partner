@@ -1,22 +1,15 @@
 """Offline structural checks for the portable skill-only package."""
 import argparse
-import ast
 import json
 from pathlib import Path
-import re
 import stat
 import sys
+import zlib
+from package_validation import MAX_FILE, check_payload, expected_files, SOURCE_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / 'plugins/codex-dsh-partner'
-EXPECTED = {
-    '.codex-plugin/plugin.json',
-    'skills/codex-dsh-partner/SKILL.md',
-    'skills/codex-dsh-partner/agents/openai.yaml',
-    'skills/codex-dsh-partner/scripts/dispatch.py',
-    'skills/codex-dsh-partner/scripts/branch_surgery.py',
-    'skills/codex-dsh-partner/scripts/partner_config.py',
-}
+EXPECTED = expected_files(SOURCE_ID)
 
 
 def check(clean=False):
@@ -52,28 +45,38 @@ def check(clean=False):
                          str(sorted((files ^ EXPECTED) | (directories - expected_dirs))))
     if not clean and (bytecode or caches):
         raise ValueError('plugin contains bytecode; use --clean')
-    manifest = json.loads((PLUGIN / '.codex-plugin/plugin.json').read_text())
-    version = manifest['version']
-    if (manifest['name'] != 'codex-dsh-partner' or not isinstance(version, str)
-            or not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?', version)
-            or manifest['skills'] != './skills' or 'mcpServers' in manifest):
-        raise ValueError('manifest must describe a versioned codex-dsh-partner skill-only package')
+    if any((PLUGIN / name).stat().st_size > MAX_FILE for name in EXPECTED):
+        raise ValueError('package file too large')
+    version = check_payload({name: (PLUGIN / name).read_bytes() for name in EXPECTED}, SOURCE_ID)
     marketplace = json.loads((ROOT / '.agents/plugins/marketplace.json').read_text())
-    if marketplace['name'] != 'codex-dsh-partner' or not any(
+    if (marketplace.get('interface', {}).get('displayName') != 'DSH Partner'
+            or marketplace['name'] != 'codex-dsh-partner' or not any(
             p['name'] == 'codex-dsh-partner' and p['source']['path'] == './plugins/codex-dsh-partner'
-            for p in marketplace['plugins']):
+            for p in marketplace['plugins'])):
         raise ValueError('invalid marketplace source')
-    skill = (PLUGIN / 'skills/codex-dsh-partner/SKILL.md').read_text()
-    if not skill.startswith('---\nname: codex-dsh-partner\n') or '\ndescription:' not in skill:
-        raise ValueError('missing skill frontmatter')
-    agent = (PLUGIN / 'skills/codex-dsh-partner/agents/openai.yaml').read_text()
-    if 'allow_implicit_invocation: true' not in agent or '$codex-dsh-partner:codex-dsh-partner' not in agent:
-        raise ValueError('missing agent trigger policy')
-    for path in PLUGIN.rglob('*.py'):
-        ast.parse(path.read_text(), filename=str(path), feature_version=(3, 9))
     for name in ('README.md', 'README.zh-CN.md'):
-        if 'version-v' + version + '-blue' not in (ROOT / name).read_text():
+        readme_path = ROOT / name
+        if readme_path.is_symlink():
+            raise ValueError('README must not be a symlink')
+        readme = readme_path.read_text(encoding='utf-8')
+        if 'version-v' + version + '-blue' not in readme:
             raise ValueError('README version badge mismatch')
+        for term in ('# DSH Partner', 'SivanCola', 'macOS/Linux', 'Python 3.9+',
+                     'dsh', 'codex plugin add codex-dsh-partner@codex-dsh-partner',
+                     'docs/privacy.md', 'docs/support.md', 'docs/terms.md',
+                     '/releases', 'DSH Partner'):
+            if term not in readme:
+                raise ValueError('README missing required item: ' + term)
+    docs = ROOT / 'docs'
+    if docs.is_symlink() or not docs.is_dir():
+        raise ValueError('docs must be a real directory')
+    for name in ('privacy', 'support', 'terms', 'submission'):
+        path = docs / (name + '.md')
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('missing policy/submission document: ' + name)
+        text = path.read_text(encoding='utf-8')
+        if 'English' not in text or '中文' not in text:
+            raise ValueError('policy/submission document must be bilingual: ' + name)
     for name in ('.codex-plugin', '.mcp.json', 'skills', 'mcp'):
         if (ROOT / name).exists():
             raise ValueError('runtime files must live inside plugin')
@@ -99,7 +102,7 @@ def main():
     args = parser.parse_args()
     try:
         version = check(args.clean)
-    except (ValueError, OSError, KeyError, SyntaxError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, SyntaxError, zlib.error) as exc:
         print('[check-plugin-package] ERROR: ' + str(exc), file=sys.stderr)
         return 1
     print('[check-plugin-package] All checks passed for codex-dsh-partner ' + version + ' (skill-only).')

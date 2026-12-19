@@ -1,12 +1,12 @@
-# Codex DSH Partner 高级指南
+# DSH Partner 高级指南
 
-![version](https://img.shields.io/badge/version-v0.3.0-blue)
+![version](https://img.shields.io/badge/version-v0.3.1-blue)
 
 [普通用户指南](../README.zh-CN.md) · [English](advanced.md) · Python 3.9+ 标准库 · macOS/Linux
 
 本页为可选说明，日常使用只需阅读普通用户指南。仓库辅助脚本和测试命令应在仓库根目录运行，而非 docs 目录。
 
-让 Codex 负责规划和验证，本机 DeepSeek Harness（DSH）负责写代码、跑测试。检查失败时，Codex 会把修复要求发回原 DSH 会话继续返工。安装插件即可使用随附的 Skill，无需独立拷贝，也无需配置插件 API Key。marketplace、插件和 Skill 均使用 `codex-dsh-partner` 这个名称。
+让 Codex 负责规划和验证，本机 DeepSeek Harness（DSH）在可写目标项目中写代码、跑测试。检查失败时在原 DSH 会话返工。安装后无需独立拷贝 Skill 或配置插件 API Key。GitHub marketplace、插件和技能保留 `codex-dsh-partner`；展示名 DSH Partner，SivanCola 独立开发，非官方，未经 OpenAI 或 DeepSeek 背书，不改全局配置。[隐私](privacy.md) · [支持](support.md) · [条款](terms.md) · [提交准备](submission.md)。
 
 ## 环境检查与详细用法
 
@@ -27,12 +27,12 @@
    codex plugin add codex-dsh-partner@codex-dsh-partner
    ```
 
-   `main` 与固定版本**二选一**：如需固定 v0.3.0，将第一行的 `--ref main` 换为 `--ref v0.3.0`，只执行所选方案。
+   `main` 与固定版本**二选一**：如需固定 v0.3.1，将第一行的 `--ref main` 换为 `--ref v0.3.1`，只执行所选方案。
 
-3. 运行 `codex plugin list`，确认 `codex-dsh-partner` 已启用且版本符合预期（固定版本应为 0.3.0）。在目标项目中开启**新的 Codex 会话**，然后直接提需求：
+3. 运行 `codex plugin list`，确认 `codex-dsh-partner` 已启用且版本符合预期（固定版本应为 0.3.1）。在目标项目中开启**新的 Codex 会话**，然后直接提需求：
 
    ```text
-   修复 src/parse.py 收到 None 时的异常，并补充回归测试。
+   请用 DSH Partner 修复 src/parse.py 收到 None 时的异常，并补充回归测试。
    ```
 
    也可显式选择内置 Skill：
@@ -41,21 +41,17 @@
    $codex-dsh-partner:codex-dsh-partner 修复 src/parse.py 收到 None 时的异常。None 应返回 []，其他行为不变。只改 src/parse.py 和对应测试，保留已有改动，运行 python3 -m unittest tests.test_parse。报告实际改动、检查结果和未验证项。
    ```
 
-已允许隐式选择技能，但默认调度**不是强制机制**，不保证每次请求都会触发。需要时使用上述完整插件限定名称（Codex 0.179.0 加载的名称）。也可复制下文 AGENTS.md 规则设置项目默认行为。
+明确选择 DSH 或其实现/验收流程的自然语言请求可以触发技能，普通开发请求不默认全部接管。需要时使用上述完整插件限定名称；主动选择后保留完整授权实现、验收与原会话返工能力。
 
 任务文本、源码及 DSH 可读取的其他文件，可能交给其配置的模型提供方处理。只提供任务所需上下文，不发送密钥、完整会话或无关私有数据。权限及恢复边界见下文。
 
-## 可选 AGENTS.md 默认规则
+## 技能选择与派发前告知
 
-可按需将下文复制到 AGENTS.md。插件不会写入项目或用户规则。codex-dsh-partner 与全局 dsh-dispatch 的默认调度规则**只选其一**，避免重复派发。
-
-```markdown
-需要实际修改项目的开发任务默认使用 $codex-dsh-partner:codex-dsh-partner。Codex 负责规划、独立审查和测试验证，本机 DSH 实现改动并在原会话中返工。先检查基线与已有改动，明确允许路径和验收条件。纯问答、仅规划/审查/Git 交付、要求亲自实现或禁止外发时不自动派发。若 CODEX_DSH_WORKER 已设，不得再派发。执行器不得操作 Git 交付。失败先检查部分改动，不盲目重试或自动回滚。
-```
+无需修改规则。派发前说明目标项目与允许写入路径，告知任务、代码及可访问文件可能由 DSH 配置的提供方处理。提供方未知时明确说明，不读凭据来识别。尊重禁止写入、派发或外发的要求。纯问答、仅规划/审查/Git 交付、要求 Codex 亲自实现时不自动派发。插件不写项目或用户规则；若曾自建默认派发规则，应检查冲突并避免重复调度。
 
 ## 可选本地安装与升级
 
-如需 ZIP 安装，下载 [codex-dsh-partner-0.3.0.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.0/codex-dsh-partner-0.3.0.zip)，解压到稳定位置，在解压后**含 `.agents/plugins/marketplace.json` 的根目录**打开终端并运行：
+如需 ZIP 安装，下载 [codex-dsh-partner-0.3.1.zip](https://github.com/SivanCola/codex-dsh-partner/releases/download/v0.3.1/codex-dsh-partner-0.3.1.zip)，解压到稳定位置，在解压后**含 `.agents/plugins/marketplace.json` 的根目录**打开终端并运行：
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -92,7 +88,7 @@ codex plugin marketplace remove deepseek-forge
 
 ## 默认范围与职责
 
-选中本技能后，默认处理需要实际修改项目的功能实现、修复、重构、补充有效测试和项目文档修改。纯问答、只规划/审查、只做 Git 交付、要求 Codex 亲自实现或禁止模型外发时不自动派发。
+主动选择本技能后，可完整处理获授权的功能实现、修复、重构、有效测试和项目文档，并支持原会话返工；不将自身设为全部开发任务的默认执行器。纯问答、只规划/审查、只做 Git 交付、要求 Codex 亲自实现或禁止模型外发时不自动派发。
 
 1. Codex 确认项目规则、数据限制、允许路径和验收条件。派发前记录 HEAD、暂存、未暂存、未跟踪文件的原始基线。保留已有改动，尤其同文件差异；必要时隔离工作，避免并发写。
 2. 给 DSH 最小充分任务。DSH 实现并运行指定检查，权限或范围不足时停止。不得再调度代理、暂存、提交、切分支、推送、发布、发消息、读密钥、改权限或全局配置。
@@ -154,8 +150,12 @@ TASK
 python3 -B -m unittest discover -s tests
 scripts/check-plugin-package.sh --clean
 scripts/reinstall-local-plugin.sh --dry-run
+python3 -B scripts/build_submission.py --output /absolute/existing/directory/dsh-partner-0.3.1-submission.zip
+python3 -B scripts/build_submission.py --verify /absolute/existing/directory/dsh-partner-0.3.1-submission.zip
 ```
 
-安装后的**真实测试由用户手动执行**：先 doctor，在无密钥的临时项目记录基线，派发一次小范围修改，独立核验 diff 和测试，在原 session 发回具体缺陷并验收返工，再验证 read-only 和超时恢复。确认已安装 DSH 的事件协议、工具状态字段兼容。离线测试不能证明真实提供方、认证、网络、权限和 Codex UI 加载行为。
+构建器拒绝已有输出及链接路径，使用插件目录外的真实已存在目录。提交 ZIP 可复现，ID、技能目录/短名及限定调用转为 `dsh-partner`；GitHub 链接、兼容环境变量和全部 Python 运行脚本不变。`--verify` 将有大小上限的候选字节与当前 checkout 独立生成的标准 ZIP 完全比较，不解析、解压或执行候选包。须使用对应版本 checkout，只证明与当前源码严格一致，不证明来源、脚本安全或官方批准；不能把外来 ZIP 当作可信依据。审核包与 GitHub 安装包不可混用，下载及审核步骤见[提交说明](submission.md)。
+
+安装后**真实测试须另行授权，由用户手动执行**：先 doctor，在无密钥的临时项目记录基线，派发一次小范围修改，独立核验 diff 和测试，在原 session 发回具体缺陷并验收返工，再验证 read-only 和超时恢复。确认已安装 DSH 的事件协议、工具状态字段兼容。离线测试不能证明真实提供方、认证、网络、权限和 Codex UI 加载行为。
 
 独立 `skills/codex-dsh-partner/scripts/branch_surgery.py` 读取 Git/PR 元数据，只写 Markdown dry-run 报告，不执行 Git 变更或推送；可调用 gh/远端 Git 查询，因此并非天然离线。示例（不拉取 PR）：`python3 /absolute/skill/path/scripts/branch_surgery.py --pr-list '[]' --output /tmp/branch-plan.md`。生成命令仍须核验，实际执行另遵守用户授权。默认报告在临时目录的 `codex-dsh-partner` 下隔离存放；CODEX_DSH_PARTNER_ARTIFACT_DIR 覆盖基础目录，原 DEEPSEEK_FORGE_ARTIFACT_DIR 仅作兼容回退；两者同时设置时新变量优先。CODEX_THREAD_ID 分组。不保留其他旧流水线配置。
